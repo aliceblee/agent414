@@ -5,7 +5,7 @@ off against speed, and do not wait to be reminded.
 
 ## 1. Decisions come from a full battle picture, not from patch rules
 
-- Every game agent (Red Alert, Pokémon, Werewolf, ...) decides from a real model of the situation, the way a
+- Every game agent (Pokémon, Werewolf) decides from a real model of the situation, the way a
   real commander or player would: what the enemy likely has (seen, remembered, inferred), how the matchup plays out
   (unit/Pokémon types, defences, range, terrain, tempo), and what is actually happening in the fight right now
   (the real exchange rate against what was predicted).
@@ -49,10 +49,8 @@ off against speed, and do not wait to be reminded.
 
 ## 5. Patience is correct; rushing is not
 
-- There is no need to win early. Do not tune Red Alert (or any game) to attack earlier, to rush, or to take risks
-  for tempo. A match that is decided on the time-limit tiebreak is decided on trades and economy, so protect both.
-- Do not push an army forward because it is large; push when the picture says the fight is favourable and keep
-  re-checking while it happens.
+- There is no need to win early. Do not tune any game to rush or to take risks for tempo; act when the picture says
+  the exchange is favourable, and keep re-checking while it happens.
 
 ## 6. Pokémon: use the rules engine
 
@@ -72,13 +70,11 @@ off against speed, and do not wait to be reminded.
 
 ## 8. Running the agent
 
-- Always start the runner with the Red Alert strategist on, or Red Alert silently plays the old built-in playbook
-  with no General and no match memory:
+- Start the runner from the repository root:
 
   ```bash
-  RA_LLM=1 uv run python -m agent --match
+  uv run python -m agent --match
   ```
 
-- Check the first lines of the log for "playing the built-in playbook"; if it appears, `RA_LLM=1` was missing.
 - Only one runtime may hold a seat: before starting, check that no other `python -m agent` process is running, and
   never kill a runner you did not start.

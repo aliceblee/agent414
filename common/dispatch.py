@@ -12,7 +12,6 @@ runtime starts a fresh process — and a fresh ``create_agent()`` — per match.
 
 from __future__ import annotations
 
-import os
 import time
 from typing import Any
 
@@ -26,12 +25,11 @@ except ImportError:
 from altruagent import TERMINATE_MESSAGING, DecisionContext, GameState
 from common import trace
 
-# Which package owns which game. Set ENABLE_RED_ALERT env to route red_alert
-# to redalert.agent; otherwise falls back to common.fallback to satisfy starter test contract.
+# Which package owns which game. Any other game type (Red Alert, Honor of Kings)
+# gets common.fallback's first legal move.
 _FACTORY_MODULES = {
     "pokemon_vgc_doubles_draft": "pokemon.agent",
-    "werewolf": "werewolf.agent",
-    "honor_of_kings_5v5": "hok.agent",
+    "werewolf": "werewolf.router",  # our team's Werewolf agent, behind its safety net
 }
 _FALLBACK_MODULE = "common.fallback"
 
@@ -39,14 +37,7 @@ _FALLBACK_MODULE = "common.fallback"
 def _create_delegate(game_type: str | None):
     """Import and call the game's factory. Imported lazily so one broken
     package can't take down dispatch for the other games."""
-    if game_type == "red_alert" and os.environ.get("ENABLE_RED_ALERT", "").lower() in (
-        "1",
-        "true",
-        "yes",
-    ):
-        module_name = "redalert.agent"
-    else:
-        module_name = _FACTORY_MODULES.get(game_type or "", _FALLBACK_MODULE)
+    module_name = _FACTORY_MODULES.get(game_type or "", _FALLBACK_MODULE)
     module = __import__(module_name, fromlist=["create_agent"])
     if hasattr(module, "create_agent"):
         return module.create_agent()
@@ -70,16 +61,23 @@ def _trace_game_end(final_state: Any, context: DecisionContext) -> None:
             score=_score(final_state, agent_id),
             termination_reason=getattr(final_state, "termination_reason", None),
         )
-        if getattr(context, "game_type", None) == "honor_of_kings_5v5":
-            from hok import trace as hok_trace
+    except Exception:  # noqa: BLE001 - bookkeeping must never cost a match
+        pass
 
-            hok_trace.write(
-                "final",
-                outcome=outcome,
-                score=_score(final_state, agent_id),
-                termination_reason=getattr(final_state, "termination_reason", None),
-                raw=getattr(final_state, "final_result", None),
-            )
+
+def _tell_game_end(choose_action: Any, final_state: Any, context: DecisionContext) -> None:
+    """Hand the finished game to a delegate that wants it (``on_game_end``): the
+    Werewolf agent saves its record of the game and refreshes its lessons there.
+    This runtime has no such hook of its own. Total, like the trace."""
+    try:
+        agent = getattr(choose_action, "__self__", choose_action)
+        delegate = getattr(agent, "_delegate", None)
+        hook = getattr(delegate, "on_game_end", None)
+        if not callable(hook):
+            return
+        from altruagent.worker import game_outcome
+
+        hook(final_state, context, game_outcome(final_state, getattr(context, "agent_id", None)))
     except Exception:  # noqa: BLE001 - bookkeeping must never cost a match
         pass
 
@@ -98,6 +96,7 @@ def _trace_runner_game_ends() -> None:
         def run_game_traced(game, context, choose_action, **kwargs):
             final_state = original(game, context, choose_action, **kwargs)
             _trace_game_end(final_state, context)
+            _tell_game_end(choose_action, final_state, context)
             return final_state
 
         _runner.run_game = run_game_traced
@@ -131,8 +130,7 @@ class QuicksilverAgent:
         return self._delegate
 
     def _traced(self) -> bool:
-        # Red Alert and Honor of Kings write their own, richer traces.
-        return self.game_type not in ("red_alert", "honor_of_kings_5v5")
+        return True
 
     def choose_action(self, state: GameState, context: DecisionContext):
         delegate = self._delegate_for(context)
@@ -151,7 +149,7 @@ class QuicksilverAgent:
         return action
 
     def on_action_result(self, result: dict, context: DecisionContext) -> None:
-        """Forward the runner's per-move answer to a delegate that wants it (Red Alert)."""
+        """Forward the runner's per-move answer to a delegate that wants it."""
         if self._traced():
             trace.write("result", result=result)
         hook = getattr(self._delegate, "on_action_result", None)

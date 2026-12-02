@@ -6,8 +6,7 @@ deliberately thin: all decisions live in the game packages, reached through
 ``common.dispatch``, which routes by ``context.game_type``.
 
 - ``common/``    game-type dispatch and the safe fallback
-- ``pokemon/``   Pokémon VGC doubles draft policy (primary track)
-- ``werewolf/``  Werewolf policy (secondary track)
+- ``pokemon/``   Pokémon VGC doubles draft policy
 
 ``altruagent/`` is the platform's vendored starter SDK and is not ours to
 edit. Run a different agent without touching this file using

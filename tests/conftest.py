@@ -5,3 +5,4 @@ import os
 os.environ["RA_TRACE"] = "0"
 os.environ["TRACE"] = "0"
 os.environ["POKEMON_JEV"] = "0"
+os.environ["POKEMON_BRAIN"] = "off"  # nor Claude (common/claude.py)

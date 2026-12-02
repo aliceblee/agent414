@@ -1,8 +1,7 @@
 """Safe default for a game type Quicksilver doesn't implement.
 
 The dispatcher (``common.dispatch``) falls back here for an unrecognised
-``context.game_type`` — Red Alert, which this submission does not enter, or any
-future addition.
+``context.game_type``: a game this agent doesn't play, or any future addition.
 
 The body is deliberately the dumbest policy that is still legal: take the first
 enumerated action. Two properties make that the right choice for a game we
@@ -10,7 +9,7 @@ don't have a policy for:
 
 - Every game that enumerates its moves puts a legal one first, so this is
   always playable.
-- A game that enumerates *nothing* (a real-time game such as Red Alert, where a
+- A game that enumerates *nothing* (a real-time game, where a
   move is a batch of orders the agent writes itself) makes this raise
   ``IndexError`` from a line naming ``legal_actions``. The runner recognises
   exactly that and reports plainly that the agent can't play the game — far

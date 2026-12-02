@@ -206,12 +206,10 @@ def test_a_pokemon_draft_pick_goes_through_as_an_action_id():
 # -- messaging --------------------------------------------------------------
 
 
-def test_the_dispatcher_auto_terminates_the_werewolf_discussion():
+def test_the_dispatcher_answers_each_werewolf_discussion_window_once():
     """Our dispatcher *does* define choose_message, so the runner will always
-    call it. In a discussion window it must answer with a terminate — whether
-    that comes from the Werewolf delegate's own (currently silent) policy or
-    from the runtime default the dispatcher supplies when a delegate has none
-    (covered in test_quicksilver.py)."""
+    call it. In a discussion window our Werewolf agent (werewolf/router.py)
+    answers exactly once: a valid chat (its day-1 opener) or a terminate."""
     from agent.agent import create_agent
 
     game = FakeGame(
@@ -232,7 +230,10 @@ def test_the_dispatcher_auto_terminates_the_werewolf_discussion():
     run_game(game, context("werewolf"), create_agent(), sleep=lambda _s: None)
 
     assert len(game.send_message_calls) == 1
-    assert game.send_message_calls[0]["message_type"] == "terminate"
+    sent = game.send_message_calls[0]
+    assert sent["message_type"] in ("chat", "terminate")
+    if sent["message_type"] == "chat":
+        assert 0 < len(str(sent.get("content") or "").split()) <= 50
     assert game.play_action_calls == []
 
 

@@ -27,8 +27,7 @@ import traceback
 from typing import Any
 
 from altruagent import DecisionContext, GameState
-from common import trace
-from common.jev import JevClient
+from common import claude, trace
 from pokemon import (
     actions,
     battle,
@@ -54,9 +53,8 @@ class PokemonAgent:
     def __init__(self, pool_path=None, jev_client=None) -> None:
         # Injectable so tests never write the real pool file nor touch the network.
         self._pool_path = pool_path
-        self._jev = tactician.Tactician(
-            jev_client if jev_client is not None else JevClient.from_env(flag="POKEMON_JEV")
-        )
+        # The tactician's model: GPT-6.2-sol by default (common/openrouter.py); POKEMON_BRAIN picks another.
+        self._jev = tactician.Tactician(jev_client if jev_client is not None else claude.pokemon_client())
         self._jev_turns = 0
         # What the observation doesn't say: Fake Out freshness, Protect last turn.
         self._memory = threat.Memory()
@@ -130,7 +128,7 @@ class PokemonAgent:
         loaded_pool = self._cards()
         top = draft.top_cards(obs, agent_id=context.agent_id, pool_cards=loaded_pool)
 
-        if len(top) >= 2 and self._jev.enabled and budget.affords(obs, tactician.JEV_TIMEOUT):
+        if len(top) >= 2 and self._jev.enabled and budget.affords(obs, self._jev.timeout):
             request = tactician.draft_request(obs, context.agent_id, top)
             label = self._jev.choose(
                 state=request.state, instructions=request.instructions, criteria=request.criteria
@@ -190,7 +188,7 @@ class PokemonAgent:
             if (
                 len(candidates) >= 2
                 and self._jev.enabled
-                and budget.affords(obs, tactician.JEV_TIMEOUT)
+                and budget.affords(obs, self._jev.timeout)
             ):
                 request = tactician.preview_request(obs, candidates)
                 label = self._jev.choose(
@@ -340,7 +338,7 @@ class PokemonAgent:
                 len(candidates) >= 2
                 and self._jev.enabled
                 and self._jev_turns < tactician.MAX_CALLS_PER_MATCH
-                and budget.affords(obs, tactician.JEV_TIMEOUT)
+                and budget.affords(obs, self._jev.timeout)
             ):
                 ctx = battle.make_ctx(obs, pool_cards=loaded_pool, memory=self._memory)
                 request = tactician.battle_request(obs, candidates, ctx.ours, ctx.theirs, ctx=ctx)
@@ -363,7 +361,7 @@ class PokemonAgent:
         # The deterministic evaluator declined (unreadable board). Jev still
         # picks from the template's own options — one question per slot —
         # where a free-text model used to be asked.
-        if self._jev.enabled and budget.affords(obs, tactician.JEV_TIMEOUT):
+        if self._jev.enabled and budget.affords(obs, self._jev.timeout):
             fallback = tactician.slots_fallback(template, obs, self._jev)
             if fallback is not None:
                 return fallback

@@ -31,7 +31,6 @@ from typing import Any
 from common import trace
 from common.jev import Answer, JevClient
 from pokemon import battle, dex, draft, observation, threat
-from pokemon.damage import damage
 
 # A Pokémon decision happens once per turn, so unlike Red Alert's 5 Hz loop
 # there is nothing to background: ask, wait ~0.5 s, decide.
@@ -516,6 +515,9 @@ class Tactician:
 
     def __init__(self, client: JevClient | None = None, *, log: Any = None) -> None:
         self.client = client
+        # How long one answer may take: Jev ~0.5 s (2.5 s cap), Claude a few seconds (common/claude.py).
+        self.timeout = float(getattr(client, "timeout", JEV_TIMEOUT) or JEV_TIMEOUT)
+        self.name = getattr(client, "name", "jev")
         self._log = log or (lambda m: print(m, file=sys.stderr, flush=True))
         self.calls = 0
         self.errors = 0
@@ -527,10 +529,10 @@ class Tactician:
         return self.client is not None
 
     def _note(self, message: str) -> None:
-        self._log(f"[jev-pokemon] {message}")
+        self._log(f"[{self.name}-pokemon] {message}")
 
     def ask(
-        self, *, state: dict, questions: dict[str, dict[str, Any]], timeout: float = JEV_TIMEOUT
+        self, *, state: dict, questions: dict[str, dict[str, Any]], timeout: float | None = None
     ) -> dict[str, Answer] | None:
         """One request, every question answered against ``state``; ``None`` on
         any failure (disabled, transport error, no answers)."""
@@ -539,10 +541,10 @@ class Tactician:
         if not self._announced:
             self._announced = True
             self._note(
-                "tactician on: Jev reads the full game state; the damage math plays on any failure"
+                f"tactician on: {self.name} reads the full game state; the damage math plays on any failure"
             )
         self.calls += 1
-        answers = self.client.ask(state, questions, timeout=timeout)
+        answers = self.client.ask(state, questions, timeout=timeout or self.timeout)
         if not answers:
             self.errors += 1
             self.last_error = getattr(self.client, "last_error", None)
@@ -557,7 +559,7 @@ class Tactician:
         state: dict,
         instructions: str,
         criteria: dict[str, str],
-        timeout: float = JEV_TIMEOUT,
+        timeout: float | None = None,
     ) -> str | None:
         """Jev's pick among ``criteria``'s keys, or ``None`` — play the
         deterministic #1 — when the answer is missing, off-menu or a shrug."""

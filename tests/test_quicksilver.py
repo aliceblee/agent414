@@ -1,8 +1,7 @@
 """Offline tests for Quicksilver's own decision layer.
 
-These cover the code we wrote — dispatch, the Pokémon template readers and the
-Werewolf baseline — with no game server and no API key, so they keep working
-after Testing closes (see ``SUMMARY.md``). The vendored starter's own suite is
+These cover the code we wrote — dispatch and the Pokémon template readers —
+with no game server and no API key, so they keep working after Testing closes (see ``SUMMARY.md``). The vendored starter's own suite is
 in the other ``test_*.py`` files.
 """
 
@@ -12,7 +11,6 @@ from altruagent import TERMINATE_MESSAGING, DecisionContext, GameState, LegalAct
 from common.dispatch import QuicksilverAgent, create_agent
 from pokemon import actions
 from pokemon.agent import PokemonAgent
-from werewolf.agent import WerewolfAgent
 
 DOUBLES = "pokemon_vgc_doubles_draft"
 
@@ -61,10 +59,7 @@ def test_create_agent_returns_the_dispatcher():
 
 
 def test_routes_each_game_type_to_its_own_policy():
-    for game_type, expected in (
-        (DOUBLES, PokemonAgent),
-        ("werewolf", WerewolfAgent),
-    ):
+    for game_type, expected in ((DOUBLES, PokemonAgent),):
         agent = QuicksilverAgent()
         agent.choose_action(make_state(enumerated()), make_context(game_type))
         assert isinstance(agent._delegate, expected)
@@ -72,10 +67,10 @@ def test_routes_each_game_type_to_its_own_policy():
 
 
 def test_unknown_game_type_gets_the_safe_fallback():
-    """An unentered game (Red Alert) must still produce a legal move rather
+    """A game type with no policy must still produce a legal move rather
     than crashing the match process."""
     agent = QuicksilverAgent()
-    result = agent.choose_action(make_state(enumerated("0")), make_context("red_alert"))
+    result = agent.choose_action(make_state(enumerated("0")), make_context("some_new_game"))
     assert result is not None
 
 

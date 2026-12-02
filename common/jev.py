@@ -92,9 +92,7 @@ class JevClient:
     def from_env(cls, env: Any = None, *, flag: str = "RA_JEV") -> JevClient | None:
         """A client if ``TYPESAFE_API_KEY`` is set and ``flag`` is not switched off.
 
-        Each game owns its kill switch: Red Alert reads ``RA_JEV``, Pokémon
-        passes ``flag="POKEMON_JEV"`` — one game losing Jev must not take the
-        other's with it.
+        Pokémon passes ``flag="POKEMON_JEV"`` as its kill switch.
         """
         source = os.environ if env is None else env
         if str(source.get(flag, "1")).strip().lower() in ("0", "false", "no", "off"):

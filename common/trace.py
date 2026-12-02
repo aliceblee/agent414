@@ -11,7 +11,7 @@ Lines are ``{"t": <unix time>, "kind": ..., ...}``:
 - ``result``    the server's answer to each move, or the refusal
 - ``jev``       each Jev consultation (``kind="jev"``): the question, candidates, answer
 
-Red Alert keeps its own richer trace (``redalert/trace.py``). Writing never raises.
+Writing never raises.
 """
 
 from __future__ import annotations

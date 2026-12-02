@@ -1,0 +1,9 @@
+{"time": 1796192605.302, "kind": "note", "seat": 1, "text": "[werewolf] first observation: \"{'phase': 'moving', 'is_doubles': True}\" role=None partners=set()"}
+{"time": 1796192605.302, "kind": "note", "seat": 1, "text": "[werewolf] P1 says: Hi all. Nothing solid to go on yet. Who's your top suspect, and why?"}
+{"time": 1796192605.302, "kind": "message", "seat": 1, "day": null, "seconds_left": null, "messages_seen": 0, "type": "chat", "content": "Hi all. Nothing solid to go on yet. Who's your top suspect, and why?", "recipients": [], "trimmed": false, "source": "agent", "error": null, "ms": 0}
+{"time": 1796192625.282, "kind": "note", "seat": 1, "text": "[werewolf] first observation: \"{'phase': 'moving', 'is_doubles': True}\" role=None partners=set()"}
+{"time": 1796192625.283, "kind": "note", "seat": 1, "text": "[werewolf] P1 says: Hey all, nothing concrete yet. Who's your top suspect and why?"}
+{"time": 1796192625.283, "kind": "message", "seat": 1, "day": null, "seconds_left": null, "messages_seen": 0, "type": "chat", "content": "Hey all, nothing concrete yet. Who's your top suspect and why?", "recipients": [], "trimmed": false, "source": "agent", "error": null, "ms": 0}
+{"time": 1796192669.532, "kind": "note", "seat": 1, "text": "[werewolf] first observation: \"{'phase': 'moving', 'is_doubles': True}\" role=None partners=set()"}
+{"time": 1796192669.533, "kind": "note", "seat": 1, "text": "[werewolf] P1 says: Hey all, nothing concrete yet. Who's your top suspect and why?"}
+{"time": 1796192669.533, "kind": "message", "seat": 1, "day": null, "seconds_left": null, "messages_seen": 0, "type": "chat", "content": "Hey all, nothing concrete yet. Who's your top suspect and why?", "recipients": [], "trimmed": false, "source": "agent", "error": null, "ms": 0}
