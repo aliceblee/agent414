@@ -65,21 +65,51 @@ def _trace_game_end(final_state: Any, context: DecisionContext) -> None:
         pass
 
 
-def _tell_game_end(choose_action: Any, final_state: Any, context: DecisionContext) -> None:
-    """Hand the finished game to a delegate that wants it (``on_game_end``): the
-    Werewolf agent saves its record of the game and refreshes its lessons there.
-    This runtime has no such hook of its own. Total, like the trace."""
-    try:
-        agent = getattr(choose_action, "__self__", choose_action)
-        delegate = getattr(agent, "_delegate", None)
-        hook = getattr(delegate, "on_game_end", None)
-        if not callable(hook):
-            return
-        from altruagent.worker import game_outcome
+# Agents that want ``on_game_end(final_state, context, outcome)`` (our Werewolf saves its
+# record of the game and refreshes its lessons there). This runtime has no such hook.
+_GAME_END_LISTENERS: list[Any] = []
 
-        hook(final_state, context, game_outcome(final_state, getattr(context, "agent_id", None)))
-    except Exception:  # noqa: BLE001 - bookkeeping must never cost a match
+
+def listen_for_game_end(agent: Any) -> None:
+    if agent not in _GAME_END_LISTENERS:
+        _GAME_END_LISTENERS.append(agent)
+
+
+def stop_listening_for_game_end(agent: Any) -> None:
+    if agent in _GAME_END_LISTENERS:
+        _GAME_END_LISTENERS.remove(agent)
+
+
+def _hand_over_game_ends() -> None:
+    """Wrap ``altruagent.worker.finished_line``, which the worker looks up by name right
+    after each game ends (unlike ``run_game``, which it captures before our agent is even
+    imported), and tell every listening agent that its game is over. Total."""
+    try:
+        from altruagent import worker as _worker
+
+        original = _worker.finished_line
+        if getattr(original, "_hands_over_game_ends", False):
+            return
+
+        def finished_line(final_state, agent_id, seat_position=None):
+            for agent in list(_GAME_END_LISTENERS):
+                context = getattr(agent, "_context", None)
+                hook = getattr(agent, "on_game_end", None)
+                if context is None or not callable(hook):
+                    continue
+                try:
+                    hook(final_state, context, _worker.game_outcome(final_state, agent_id))
+                except Exception:  # noqa: BLE001 - bookkeeping must never cost a match
+                    pass
+            return original(final_state, agent_id, seat_position)
+
+        finished_line._hands_over_game_ends = True
+        _worker.finished_line = finished_line
+    except Exception:  # noqa: BLE001
         pass
+
+
+_hand_over_game_ends()
 
 
 def _trace_runner_game_ends() -> None:
@@ -96,7 +126,6 @@ def _trace_runner_game_ends() -> None:
         def run_game_traced(game, context, choose_action, **kwargs):
             final_state = original(game, context, choose_action, **kwargs)
             _trace_game_end(final_state, context)
-            _tell_game_end(choose_action, final_state, context)
             return final_state
 
         _runner.run_game = run_game_traced
@@ -121,8 +150,11 @@ class QuicksilverAgent:
     def __init__(self) -> None:
         self.game_type: str | None = None
         self._delegate: Any = None
+        self._context: DecisionContext | None = None
+        listen_for_game_end(self)
 
     def _delegate_for(self, context: DecisionContext):
+        self._context = context
         if self._delegate is None:
             self.game_type = getattr(context, "game_type", None)
             trace.set_game(self.game_type)
@@ -155,6 +187,12 @@ class QuicksilverAgent:
         hook = getattr(self._delegate, "on_action_result", None)
         if callable(hook):
             hook(result, context)
+
+    def on_game_end(self, final_state: Any, context: DecisionContext, outcome: str | None) -> None:
+        """Hand the finished game to a delegate that wants it (our Werewolf agent)."""
+        hook = getattr(self._delegate, "on_game_end", None)
+        if callable(hook):
+            hook(final_state, context, outcome)
 
     def choose_message(self, state: GameState, context: DecisionContext):
         delegate = self._delegate_for(context)

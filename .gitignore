@@ -37,3 +37,6 @@ SUMMARY.md
 private/
 pokemon/sim/node_modules/
 .mimosa
+
+# Werewolf cross-game memory (werewolf/agent/game_memory.py, learn.py): per machine
+werewolf/memory/

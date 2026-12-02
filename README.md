@@ -63,6 +63,23 @@ seconds, so waiting uses **no AI tokens**; only actually playing a game does.
 [RUNTIME.md](RUNTIME.md) documents the flags, the decision contract and every
 failure message in full.
 
+## Testing against other AI models (the mixed table)
+
+```bash
+uv run python -m agent --match --agent agent.mixed_table
+```
+
+Create a test match on the **Testing** page with every seat on your account; this one
+process plays all of them. Each seat's player comes from `agent/mixed_table.py`:
+`SEATS` for Werewolf (default: ours, three AI opponents through OpenRouter, three free
+bots) and `SEATS_BY_GAME` for Pokémon (default: ours vs GPT-6.2-sol). Edit those to
+pick opponents; `ours_rules`, `ours_claude` and `ours_engine` compare our own variants.
+
+**Each AI seat makes paid calls on your OpenRouter key**, so a 7-seat Werewolf table
+with three AI opponents costs about four times one seat. The bots (`random`,
+`silent`, `accuser`, `fakeseer`, `injector`) are free. Werewolf games are logged
+seat by seat to `werewolf/logs/decisions/`; commit them with `git add -f`.
+
 ## Repository layout
 
 ```
@@ -70,6 +87,7 @@ agent/       runtime entry point — create_agent(), routed by game type
 common/      game-type dispatch and the safe fallback
 pokemon/     Pokémon VGC doubles draft policy
 werewolf/    our Werewolf agent (from AgentBabyGirl414-final)
+agent/mixed_table.py   test table: our agent vs other AI models and bots
 altruagent/  vendored platform runtime (see Provenance)
 examples/    reference agents from the starter
 bench/       model-selection benchmark harness
